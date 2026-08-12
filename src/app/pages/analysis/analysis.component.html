@@ -1,0 +1,318 @@
+<div class="page-wrapper" id="analysis-page">
+  <app-navbar />
+
+  <main class="analysis-main">
+    <div class="analysis-container">
+
+      <!-- Header with back button -->
+      <header class="analysis-header animate-fade-in-up">
+        <a routerLink="/dashboard" class="btn-ghost btn-back">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M15 19l-7-7 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Back to Dashboard
+        </a>
+        <button class="btn-primary btn-reanalyze" (click)="triggerNewAnalysis()" [disabled]="isLoading()">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+            <path d="M3 3v5h5"></path>
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"></path>
+            <path d="M16 21v-5h5"></path>
+          </svg>
+          Re-analyze
+        </button>
+      </header>
+
+      @if (isLoading()) {
+        <!-- Loading State -->
+        <div class="analysis-loading animate-fade-in">
+          <div class="ai-loader">
+            <div class="ai-orb"></div>
+            <div class="ai-ring"></div>
+            <div class="ai-sparkles">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path d="M12 2v6m0 8v6M2 12h6m8 0h6m-3-7l-4 4m0 6l4 4M5 5l4 4m0 6l-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+          </div>
+          <h2 class="loading-title">AI is analyzing your resume</h2>
+          <p class="loading-desc">Extracting skills, evaluating experience, and generating insights...</p>
+        </div>
+      }
+
+      @if (error()) {
+        <!-- Error State -->
+        <div class="analysis-error animate-fade-in">
+          <div class="error-icon">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h2 class="error-title">Analysis Failed</h2>
+          <p class="error-desc">{{ error() }}</p>
+          <button class="btn-primary" (click)="loadHistory()">Try Again</button>
+        </div>
+      }
+
+      @if (!isLoading() && analysis()) {
+        <!-- Content State -->
+        <div class="analysis-grid animate-fade-in-up" style="animation-delay: 0.1s">
+          
+          <!-- Left Column: Score & Summary -->
+          <div class="analysis-sidebar">
+            <div class="glass-card score-card">
+              <h2 class="section-title">ATS Match Score</h2>
+              
+              <div class="score-ring-container">
+                <svg class="score-ring" width="160" height="160" viewBox="0 0 120 120">
+                  <circle
+                    class="ring-bg"
+                    cx="60" cy="60" r="54"
+                    fill="none" stroke="var(--glass-border)" stroke-width="8"
+                  />
+                  <circle
+                    class="ring-progress"
+                    cx="60" cy="60" r="54"
+                    fill="none" [attr.stroke]="scoreColor()" stroke-width="8"
+                    stroke-linecap="round"
+                    [attr.stroke-dasharray]="circumference"
+                    [attr.stroke-dashoffset]="scoreDashOffset()"
+                    transform="rotate(-90 60 60)"
+                  />
+                </svg>
+                <div class="score-value-container">
+                  <span class="score-value" [style.color]="scoreColor()">
+                    {{ analysis()?.overall_score }}
+                  </span>
+                  <span class="score-out-of">/ 100</span>
+                </div>
+              </div>
+              
+              <div class="score-label-container">
+                <span class="badge" [style.background-color]="scoreColor() + '20'" [style.color]="scoreColor()">
+                  {{ scoreLabel() }}
+                </span>
+              </div>
+            </div>
+
+            <!-- Model Info -->
+            <div class="glass-card model-info-card">
+              <div class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Model: {{ analysis()?.model_name }}
+              </div>
+              <div class="meta-item">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                Analyzed: {{ analysis()?.created_at | date:'medium' }}
+              </div>
+            </div>
+
+            <!-- History Info -->
+            @if (analysisHistory().length > 1) {
+              <div class="glass-card history-card">
+                <h3 class="history-title">Analysis History</h3>
+                <ul class="history-list">
+                  @for (item of analysisHistory(); track item.id) {
+                    <li 
+                      class="history-item" 
+                      [class.active]="item.id === analysis()?.id"
+                      (click)="loadAnalysis(item)"
+                    >
+                      <div class="history-meta">
+                        <span class="history-date">{{ item.created_at | date:'short' }}</span>
+                        <span class="history-status">{{ item.status }}</span>
+                      </div>
+                      <span class="history-score" [style.color]="item.overall_score >= 80 ? '#10b981' : (item.overall_score >= 60 ? '#f59e0b' : '#ef4444')">
+                        {{ item.overall_score }}
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </div>
+            }
+          </div>
+
+          <!-- Right Column: Tabs Content -->
+          <div class="analysis-content">
+            
+            <!-- Tabs Navigation -->
+            <nav class="glass-card tabs-nav" aria-label="Analysis sections">
+              <div class="tabs-scroll">
+                @for (tab of tabs; track tab.id) {
+                  <button
+                    class="tab-btn"
+                    [class.active]="activeTab() === tab.id"
+                    (click)="setTab(tab.id)"
+                  >
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+                      <path [attr.d]="tab.icon" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    {{ tab.label }}
+                  </button>
+                }
+              </div>
+            </nav>
+
+            <!-- Tab Panels -->
+            <div class="glass-card tab-panel animate-fade-in">
+              @switch (activeTab()) {
+                <!-- SUMMARY TAB -->
+                @case ('summary') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Executive Summary</h3>
+                    <p class="panel-text">{{ analysis()?.analysis_result?.summary }}</p>
+                    
+                    <h4 class="panel-subtitle mt-4">Top Missing Skills</h4>
+                    @if (analysis()?.analysis_result?.missing_skills?.length) {
+                      <div class="tags-group">
+                        @for (skill of analysis()?.analysis_result?.missing_skills; track skill) {
+                          <span class="badge badge-danger">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            {{ skill }}
+                          </span>
+                        }
+                      </div>
+                    } @else {
+                      <p class="text-muted">No critical missing skills identified for your target role.</p>
+                    }
+                  </div>
+                }
+
+                <!-- SKILLS TAB -->
+                @case ('skills') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Identified Skills</h3>
+                    <div class="skills-grid">
+                      @for (skill of analysis()?.analysis_result?.skills; track skill.name) {
+                        <div class="skill-card">
+                          <div class="skill-header">
+                            <span class="skill-name">{{ skill.name }}</span>
+                            <span class="badge {{ getCategoryColor(skill.category) }}">{{ skill.category }}</span>
+                          </div>
+                          <div class="skill-proficiency {{ getProficiencyClass(skill.proficiency) }}">
+                            <div class="prof-dots">
+                              <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                            </div>
+                            <span class="prof-label">{{ skill.proficiency }}</span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <!-- STRENGTHS TAB -->
+                @case ('strengths') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Resume Strengths</h3>
+                    <ul class="insight-list success-list">
+                      @for (item of analysis()?.analysis_result?.strengths; track item) {
+                        <li>
+                          <div class="list-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </div>
+                          <span>{{ item }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <!-- WEAKNESSES TAB -->
+                @case ('weaknesses') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Areas for Improvement</h3>
+                    <ul class="insight-list warning-list">
+                      @for (item of analysis()?.analysis_result?.weaknesses; track item) {
+                        <li>
+                          <div class="list-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </div>
+                          <span>{{ item }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <!-- ATS TIPS TAB -->
+                @case ('ats') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">ATS Optimization Suggestions</h3>
+                    <ul class="insight-list info-list">
+                      @for (item of analysis()?.analysis_result?.ats_suggestions; track item) {
+                        <li>
+                          <div class="list-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </div>
+                          <span>{{ item }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <!-- IMPROVEMENTS TAB -->
+                @case ('improvements') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Actionable Improvements</h3>
+                    <ul class="insight-list accent-list">
+                      @for (item of analysis()?.analysis_result?.resume_improvements; track item) {
+                        <li>
+                          <div class="list-icon">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 10V3L4 14h7v7l9-11h-7z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          </div>
+                          <span>{{ item }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </div>
+                }
+
+                <!-- EXPERIENCE TAB -->
+                @case ('experience') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Experience Breakdown</h3>
+                    <div class="timeline">
+                      @for (exp of analysis()?.analysis_result?.experience_analysis; track exp.company + exp.title) {
+                        <div class="timeline-item">
+                          <div class="timeline-marker"></div>
+                          <div class="timeline-content">
+                            <h4 class="timeline-title">{{ exp.title }}</h4>
+                            <div class="timeline-meta">
+                              <span class="company">{{ exp.company }}</span>
+                              <span class="separator">·</span>
+                              <span class="duration">{{ exp.duration }}</span>
+                            </div>
+                            <p class="timeline-desc">{{ exp.description }}</p>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+
+                <!-- EDUCATION TAB -->
+                @case ('education') {
+                  <div class="panel-content">
+                    <h3 class="panel-title">Education</h3>
+                    <div class="timeline">
+                      @for (edu of analysis()?.analysis_result?.education_analysis; track edu.institution + edu.degree) {
+                        <div class="timeline-item">
+                          <div class="timeline-marker"></div>
+                          <div class="timeline-content">
+                            <h4 class="timeline-title">{{ edu.degree }} in {{ edu.field }}</h4>
+                            <div class="timeline-meta">
+                              <span class="company">{{ edu.institution }}</span>
+                            </div>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+    </div>
+  </main>
+</div>

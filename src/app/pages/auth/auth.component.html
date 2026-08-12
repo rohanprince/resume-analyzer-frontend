@@ -1,0 +1,227 @@
+<div class="auth-page" id="auth-page">
+  <!-- Background orbs -->
+  <div class="bg-orb orb-1" aria-hidden="true"></div>
+  <div class="bg-orb orb-2" aria-hidden="true"></div>
+  <div class="bg-orb orb-3" aria-hidden="true"></div>
+
+  <div class="auth-container animate-fade-in-up">
+    <!-- Header -->
+    <div class="auth-header">
+      <div class="brand-icon" aria-hidden="true">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 12h6M9 8h6M9 16h4M5 3h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2z"
+            stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <h1 class="auth-title">ResumeAI</h1>
+      <p class="auth-subtitle">AI-Powered Resume Analysis</p>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs" role="tablist" aria-label="Authentication tabs">
+      <button
+        id="tab-login"
+        role="tab"
+        class="auth-tab"
+        [class.active]="activeTab() === 'login'"
+        [attr.aria-selected]="activeTab() === 'login'"
+        (click)="switchTab('login')"
+      >
+        Sign In
+      </button>
+      <button
+        id="tab-register"
+        role="tab"
+        class="auth-tab"
+        [class.active]="activeTab() === 'register'"
+        [attr.aria-selected]="activeTab() === 'register'"
+        (click)="switchTab('register')"
+      >
+        Create Account
+      </button>
+      <div class="tab-indicator" [class.right]="activeTab() === 'register'"></div>
+    </div>
+
+    <!-- Alert messages -->
+    @if (errorMsg()) {
+      <div class="alert alert-error animate-fade-in" role="alert" id="auth-error-msg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 9v4m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {{ errorMsg() }}
+      </div>
+    }
+
+    @if (successMsg()) {
+      <div class="alert alert-success animate-fade-in" role="status" id="auth-success-msg">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        {{ successMsg() }}
+      </div>
+    }
+
+    <!-- LOGIN FORM -->
+    @if (activeTab() === 'login') {
+      <form
+        class="auth-form animate-fade-in"
+        id="login-form"
+        [formGroup]="loginForm"
+        (ngSubmit)="onLogin()"
+        novalidate
+        aria-labelledby="tab-login"
+      >
+        <div class="form-group">
+          <label class="form-label" for="login-email">Email Address</label>
+          <input
+            id="login-email"
+            type="email"
+            class="form-input"
+            [class.error]="hasError(loginForm, 'email', 'required') || hasError(loginForm, 'email', 'email')"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+          />
+          @if (hasError(loginForm, 'email', 'required')) {
+            <span class="form-error">Email is required</span>
+          } @else if (hasError(loginForm, 'email', 'email')) {
+            <span class="form-error">Please enter a valid email</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            class="form-input"
+            [class.error]="hasError(loginForm, 'password', 'required') || hasError(loginForm, 'password', 'minlength')"
+            formControlName="password"
+            placeholder="Enter your password"
+            autocomplete="current-password"
+          />
+          @if (hasError(loginForm, 'password', 'required')) {
+            <span class="form-error">Password is required</span>
+          } @else if (hasError(loginForm, 'password', 'minlength')) {
+            <span class="form-error">Password must be at least 6 characters</span>
+          }
+        </div>
+
+        <button
+          id="login-submit-btn"
+          type="submit"
+          class="btn-primary auth-submit-btn"
+          [disabled]="isLoading()"
+        >
+          @if (isLoading()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Signing in...
+          } @else {
+            Sign In
+          }
+        </button>
+
+        <p class="auth-switch-text">
+          Don't have an account?
+          <button type="button" class="auth-switch-link" (click)="switchTab('register')">Create one</button>
+        </p>
+      </form>
+    }
+
+    <!-- REGISTER FORM -->
+    @if (activeTab() === 'register') {
+      <form
+        class="auth-form animate-fade-in"
+        id="register-form"
+        [formGroup]="registerForm"
+        (ngSubmit)="onRegister()"
+        novalidate
+        aria-labelledby="tab-register"
+      >
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label" for="reg-first-name">First Name</label>
+            <input
+              id="reg-first-name"
+              type="text"
+              class="form-input"
+              [class.error]="hasError(registerForm, 'first_name', 'required')"
+              formControlName="first_name"
+              placeholder="John"
+              autocomplete="given-name"
+            />
+            @if (hasError(registerForm, 'first_name', 'required')) {
+              <span class="form-error">First name is required</span>
+            }
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="reg-last-name">Last Name</label>
+            <input
+              id="reg-last-name"
+              type="text"
+              class="form-input"
+              [class.error]="hasError(registerForm, 'last_name', 'required')"
+              formControlName="last_name"
+              placeholder="Doe"
+              autocomplete="family-name"
+            />
+            @if (hasError(registerForm, 'last_name', 'required')) {
+              <span class="form-error">Last name is required</span>
+            }
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-email">Email Address</label>
+          <input
+            id="reg-email"
+            type="email"
+            class="form-input"
+            [class.error]="hasError(registerForm, 'email', 'required') || hasError(registerForm, 'email', 'email')"
+            formControlName="email"
+            placeholder="you@example.com"
+            autocomplete="email"
+          />
+          @if (hasError(registerForm, 'email', 'required')) {
+            <span class="form-error">Email is required</span>
+          } @else if (hasError(registerForm, 'email', 'email')) {
+            <span class="form-error">Please enter a valid email</span>
+          }
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Password</label>
+          <input
+            id="reg-password"
+            type="password"
+            class="form-input"
+            [class.error]="hasError(registerForm, 'password', 'required') || hasError(registerForm, 'password', 'minlength')"
+            formControlName="password"
+            placeholder="Min. 6 characters"
+            autocomplete="new-password"
+          />
+          @if (hasError(registerForm, 'password', 'required')) {
+            <span class="form-error">Password is required</span>
+          } @else if (hasError(registerForm, 'password', 'minlength')) {
+            <span class="form-error">Password must be at least 6 characters</span>
+          }
+        </div>
+
+        <button
+          id="register-submit-btn"
+          type="submit"
+          class="btn-primary auth-submit-btn"
+          [disabled]="isLoading()"
+        >
+          @if (isLoading()) {
+            <span class="spinner" aria-hidden="true"></span>
+            Creating account...
+          } @else {
+            Create Account
+          }
+        </button>
+
+        <p class="auth-switch-text">
+          Already have an account?
+          <button type="button" class="auth-switch-link" (click)="switchTab('login')">Sign in</button>
+        </p>
+      </form>
+    }
+  </div>
+</div>
