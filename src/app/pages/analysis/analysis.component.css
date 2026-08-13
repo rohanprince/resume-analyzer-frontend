@@ -62,11 +62,24 @@
 
 .ai-sparkles {
   position: absolute;
-  top: 50%;
+  top: 30%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%) scale(0.6);
   color: white;
   z-index: 2;
+  opacity: 0.8;
+}
+
+.ai-percentage {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -10%);
+  color: white;
+  font-family: var(--font-tight);
+  font-weight: 700;
+  font-size: 1.125rem;
+  z-index: 3;
 }
 
 .loading-title {

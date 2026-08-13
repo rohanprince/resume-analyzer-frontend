@@ -35,6 +35,8 @@ export class AnalysisComponent implements OnInit {
   private analysisService = inject(AnalysisService);
 
   isLoading = signal(false);
+  loadingProgress = signal(0);
+  displayProgress = computed(() => Math.round(this.loadingProgress()));
   error = signal('');
   analysis = signal<ResumeAnalysisResponse | null>(null);
   analysisHistory = signal<ResumeAnalysisResponse[]>([]);
@@ -75,6 +77,7 @@ export class AnalysisComponent implements OnInit {
   });
 
   private resumeId!: number;
+  private progressInterval: any;
 
   ngOnInit(): void {
     this.resumeId = Number(this.route.snapshot.paramMap.get('resumeId'));
@@ -111,15 +114,31 @@ export class AnalysisComponent implements OnInit {
 
   triggerNewAnalysis(): void {
     this.isLoading.set(true);
+    this.loadingProgress.set(0);
     this.error.set('');
+
+    // Simulate progress
+    this.progressInterval = setInterval(() => {
+      this.loadingProgress.update(val => {
+        if (val >= 99) return 99;
+        return val + (99 - val) * 0.1; // Slow down as it approaches 99
+      });
+    }, 500);
 
     this.analysisService.analyzeResume(this.resumeId).subscribe({
       next: (data) => {
-        this.analysis.set(data);
-        this.analysisHistory.update(history => [data, ...history]);
-        this.isLoading.set(false);
+        clearInterval(this.progressInterval);
+        this.loadingProgress.set(100);
+        
+        // Small delay to let user see 100%
+        setTimeout(() => {
+          this.analysis.set(data);
+          this.analysisHistory.update(history => [data, ...history]);
+          this.isLoading.set(false);
+        }, 500);
       },
       error: (err) => {
+        clearInterval(this.progressInterval);
         this.error.set(
           err?.error?.detail || 'Analysis failed. Please try again.'
         );
